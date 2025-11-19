@@ -1,0 +1,33 @@
+{
+  "tools": {
+    "core": [
+      "run_shell_command(git)",
+      "run_shell_command(npm)"
+    ],
+    "shell": {
+      "enableInteractiveShell": true,
+      "showColor": true,
+      "pager": "less"
+    }
+  },
+  "project": {
+    "name": "unhinged",
+    "type": "ai-creative-platform",
+    "targetAudience": "mature-creative",
+    "contentGuidelines": {
+      "matureContent": true,
+      "contentFiltering": "balanced",
+      "ageRestriction": "18+"
+    }
+  },
+  "development": {
+    "mode": "creative",
+    "contentModeration": "permissive-with-boundaries",
+    "safetySettings": {
+      "illegalContent": true,
+      "harmfulContent": true,
+      "other": false
+    }
+  },
+  "$version": 2
+}

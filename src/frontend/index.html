@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unhinged - AI Storytelling Platform</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        h1 {
+            color: #2c3e50;
+        }
+        
+        .input-section {
+            margin-bottom: 30px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+            font-family: inherit;
+            font-size: 16px;
+        }
+        
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        .output-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+            border-left: 4px solid #3498db;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .character-select {
+            margin-bottom: 15px;
+        }
+        
+        .character-select select {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        
+        .disclaimer {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 15px 0;
+            font-size: 0.9em;
+        }
+        
+        .header-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .user-info {
+            text-align: right;
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+        
+        .logout-btn {
+            background-color: #e74c3c;
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+        
+        .logout-btn:hover {
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-controls">
+            <h1>Unhinged - AI Storytelling Platform</h1>
+            <div class="user-info">
+                <div id="user-display">Loading...</div>
+                <button class="logout-btn" id="logout-btn">Logout</button>
+            </div>
+        </div>
+        
+        <p>Create immersive stories, roleplay characters, and build worlds with AI assistance</p>
+        
+        <div class="disclaimer">
+            <strong>Content Warning:</strong> This platform is designed for mature audiences (18+). Generated content may contain adult themes. Users are responsible for ensuring all content complies with applicable laws and community standards.
+        </div>
+        
+        <div class="input-section">
+            <div class="character-select">
+                <label for="character-type">Scenario Type:</label>
+                <select id="character-type">
+                    <option value="roleplay">Roleplay</option>
+                    <option value="story">Story Creation</option>
+                    <option value="worldbuilding">World Building</option>
+                    <option value="document">Document Analysis</option>
+                </select>
+            </div>
+            
+            <label for="user-input">Your Prompt:</label>
+            <textarea id="user-input" placeholder="Enter your prompt here... For example: 'Create a fantasy world where magic is powered by emotions...'"></textarea>
+            
+            <button id="submit-btn">Generate Content</button>
+        </div>
+        
+        <div class="loading" id="loading">
+            <p>Generating your content...</p>
+        </div>
+        
+        <div class="output-section">
+            <h3>Generated Content:</h3>
+            <div id="output-content">
+                <p>Your generated content will appear here...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check authentication on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                // Redirect to login if not authenticated
+                window.location.href = '/login';
+                return;
+            }
+            
+            // Verify token and get user info
+            fetch('/api/auth/me', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    // If token is invalid, redirect to login
+                    localStorage.removeItem('token');
+                    localStorage.removeItem('user');
+                    window.location.href = '/login';
+                }
+            })
+            .then(data => {
+                if (data && data.user) {
+                    document.getElementById('user-display').innerHTML = 
+                        `Welcome, <strong>${data.user.username}</strong>`;
+                }
+            })
+            .catch(() => {
+                // If there's an error, redirect to login
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/login';
+            });
+        });
+        
+        document.getElementById('submit-btn').addEventListener('click', async () => {
+            const userInput = document.getElementById('user-input').value;
+            const scenarioType = document.getElementById('character-type').value;
+            
+            if (!userInput.trim()) {
+                alert('Please enter a prompt');
+                return;
+            }
+            
+            // Show loading indicator
+            document.getElementById('loading').classList.add('show');
+            
+            try {
+                // Call the actual API with authentication
+                const response = await callApi(userInput, scenarioType);
+                
+                document.getElementById('output-content').innerHTML = `<p>${response.content}</p>`;
+            } catch (error) {
+                document.getElementById('output-content').innerHTML = `<p>Error: ${error.message}</p>`;
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+            }
+        });
+        
+        // Make API call to backend with authentication
+        async function callApi(prompt, scenarioType) {
+            const token = localStorage.getItem('token');
+            
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+            
+            const response = await fetch('/api/generate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    prompt: prompt,
+                    scenarioType: scenarioType
+                })
+            });
+            
+            if (response.status === 401) {
+                // If unauthorized, redirect to login
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                window.location.href = '/login';
+                return;
+            }
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.message || 'Failed to generate content');
+            }
+            
+            return await response.json();
+        }
+        
+        // Logout functionality
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+        });
+    </script>
+</body>
+</html>
